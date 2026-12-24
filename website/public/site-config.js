@@ -13,16 +13,13 @@ window.DSH_GO_CONFIG = {
     shareImageAlt: "DSH Go 跨端界面：Windows 桌面蜂巢、Live2D 伙伴小屋与多 Agent 列表"
   },
   author: {
-    avatar: "assets/author/chimney-avatar.jpg",
-    id: "chimney",
-    handle: "@ccch1mneyyy",
-    tagline: "一个试图用 AI 做点东西的普通人",
-    message: "一个试图用 AI 做点东西的普通人。DSH Go 与 DSH-TUI 的作者——写顺手的开源 AI 工具，空闲时也拍点照片。\n\nDSH Go 是免费开源的社区客户端，非 DeepSeek 官方应用。",
+    avatar: "assets/dsh-go.svg",
+    id: "SsuJojo",
+    handle: "@SsuJojo",
+    tagline: "DSH Go 社区分支维护者",
+    message: "SsuJojo：负责本仓库与 dshgo.paig.top 站点的持续维护。\n\n本项目基于 chimney（@ccch1mneyyy）开源的 DSH Go 衍生而来，保留上游署名与第三方声明；DSH Go 是免费开源的社区客户端，非 DeepSeek 官方应用。",
     links: [
-      { kind: "site", label: "chimneys.ai", url: "https://chimneys.ai/" },
-      { kind: "github", label: "GitHub", url: "https://github.com/SsuJojo" },
-      { kind: "bilibili", label: "哔哩哔哩", url: "https://b23.tv/9WBns6Y" },
-      { kind: "x", label: "X", url: "https://x.com/cccch1mneyyyy" }
+      { kind: "github", label: "GitHub", url: "https://github.com/SsuJojo" }
     ]
   },
   download: {
@@ -52,7 +49,6 @@ window.DSH_GO_CONFIG = {
   contributors: [
     {
       github: { label: "SsuJojo", url: "https://github.com/SsuJojo" },
-      bilibili: { label: "ccchimneyyy", url: "https://b23.tv/9WBns6Y" },
       row: 1
     }
   ]

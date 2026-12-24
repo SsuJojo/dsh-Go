@@ -180,6 +180,7 @@ AI 回答和工具执行可能会出错，也可能被外部网页或文件里�
 
 - **代码许可**：主体采用 [AGPL-3.0](LICENSE)，`sdk/` 和 `examples/` 采用 **MIT**，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - **品牌与素材**：DSH Go 名称、标识及 Deepy / 鲸娘形象不在 AGPL 授权范围内，发修改版请换用自己的名称和素材（[ASSETS.md](ASSETS.md)）。
+- **上游署名**：本仓库是基于 [chimney（@ccch1mneyyy）开源的 DSH Go](https://github.com/ccch1mneyyy/dsh-Go) 的社区衍生维护分支，由 SsuJojo 维护；官网 `https://dshgo.paig.top/` 为本分支复刻站点，页底保留原作者及网页开发的署名。
 - **衍生发布**：欢迎 fork 学习或自用；若要发布衍生产品，请提前通过 [Issues](https://github.com/SsuJojo/dsh-Go/issues) 或[社区](#community)联系原作者 [ccch1mneyyy](https://github.com/ccch1mneyyy) 并标注本仓库。
 - **致谢**：[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)、[DSH-TUI](https://github.com/ccch1mneyyy/dsh-TUI)、[ds-harness-remote](https://github.com/liguobao/ds-harness-remote)。
 

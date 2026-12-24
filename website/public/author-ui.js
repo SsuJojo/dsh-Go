@@ -104,7 +104,7 @@
       avatar.src = about ? authorAvatarSrc : 'assets/dsh-go.svg';
       avatar.alt = about ? authorName + ' 的头像' : '';
       avatar.classList.toggle('is-author-avatar', about);
-      dialog.querySelector('.dialog-eyebrow').textContent = about ? 'DSH Go · CREATED BY' : 'DSH Go · DOWNLOAD';
+      dialog.querySelector('.dialog-eyebrow').textContent = about ? 'DSH Go · MAINTAINED BY' : 'DSH Go · DOWNLOAD';
       document.querySelector('#dialog-title').textContent = about ? (authorHandle ? `${authorName} · ${authorHandle}` : authorName) : text(download.title, '获取 DSH Go');
       document.querySelector('#dialog-description').textContent = about ? text(author.message) : text(download.description, '下载信息即将公布。');
       if (authorLinksEl) authorLinksEl.hidden = !about || !hasAuthorLinks;
