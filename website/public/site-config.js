@@ -13,7 +13,7 @@ window.DSH_GO_CONFIG = {
     shareImageAlt: "DSH Go 跨端界面：Windows 桌面蜂巢、Live2D 伙伴小屋与多 Agent 列表"
   },
   author: {
-    avatar: "assets/dsh-go.svg",
+    avatar: "assets/author/ssujojo-avatar.jpg",
     id: "SsuJojo",
     handle: "@SsuJojo",
     tagline: "DSH Go 社区分支维护者",

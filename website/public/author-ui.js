@@ -54,7 +54,7 @@
     footerHandle.textContent = authorHandle;
     footerHandle.hidden = !authorHandle;
   }
-  if (footerTagline && text(author.tagline)) footerTagline.textContent = `${text(author.tagline)} · DSH Go / DSH-TUI 作者`;
+  if (footerTagline && text(author.tagline)) footerTagline.textContent = text(author.tagline);
 
   function buildAuthorLinks(container) {
     if (!container) return 0;
