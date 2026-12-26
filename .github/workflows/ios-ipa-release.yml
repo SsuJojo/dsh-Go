@@ -1,0 +1,116 @@
+# DSH Go — fork-local iOS IPA build + release.
+#
+# Run it manually from the Actions tab ("iOS IPA release" -> Run workflow)
+# or through the REST API (workflow_dispatch).
+#
+# The build reuses the upstream "iOS compile" workflow in archive-only mode:
+# it builds and verifies the unsigned release IPA on GitHub's macOS runner,
+# without the simulator smoke tests. The publish job then creates a GitHub
+# Release on this fork and attaches the IPA plus its SHA-256 checksum so it
+# can be downloaded directly.
+name: iOS IPA release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (optional; default: ios-build-<run number>)"
+        required: false
+        type: string
+        default: ""
+      prerelease:
+        description: "Mark the GitHub Release as a pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ios-ipa-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build unsigned IPA (macOS)
+    uses: ./.github/workflows/ios-compile.yml
+    with:
+      archive_only: true
+
+  publish:
+    name: Publish IPA to GitHub Release
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download the unsigned IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: dist
+
+      - name: Create or update the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ID: ${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          ipa="$(find dist -maxdepth 2 -type f -name '*.ipa' -print -quit)"
+          if [ -z "$ipa" ]; then
+            echo '::error::The ios-unsigned-ipa artifact did not contain an .ipa file.'
+            find dist -maxdepth 3 -type f -print
+            exit 1
+          fi
+
+          tag="${INPUT_TAG}"
+          if [ -z "$tag" ]; then tag="ios-build-${RUN_NUMBER}"; fi
+          short="${COMMIT_SHA:0:8}"
+          asset="dsh-go-ios-unsigned-${short}-run${RUN_NUMBER}.ipa"
+          cp "$ipa" "dist/${asset}"
+          (cd dist && sha256sum "${asset}" > "${asset}.sha256")
+          checksum="$(sha256sum "dist/${asset}" | cut -d' ' -f1)"
+          size="$(du -h "dist/${asset}" | cut -f1)"
+
+          notes="${RUNNER_TEMP:-/tmp}/release-notes.md"
+          {
+            echo 'DSH Go iOS 未签名安装包（unsigned IPA），由 fork 的 GitHub Actions 在 macOS runner 上构建。'
+            echo
+            echo "- 源码提交：${SERVER_URL}/${REPOSITORY}/commit/${COMMIT_SHA}"
+            echo "- 构建记录：${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}"
+            echo "- 安装包：${asset}（${size}）"
+            echo "- SHA-256：${checksum}"
+            echo
+            echo '### 安装'
+            echo
+            echo '这是未签名 IPA，需要自签（例如 Sideloadly、AltStore 或 Xcode）后安装。最低支持 iOS 15。'
+            echo '注意：请从构建成功（绿色）的那次运行所生成的 Release 下载。'
+            echo
+            echo '### Install'
+            echo
+            echo 'This is an unsigned IPA. Self-sign it (for example with Sideloadly, AltStore, or Xcode) before installing. Requires iOS 15 or later.'
+          } > "$notes"
+
+          if gh release view "$tag" --repo "$REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "dist/${asset}" "dist/${asset}.sha256" --repo "$REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$REPOSITORY" --title "DSH Go iOS unsigned IPA (build ${RUN_NUMBER})" --notes-file "$notes"
+          else
+            args=(--repo "$REPOSITORY" --target "$COMMIT_SHA" --title "DSH Go iOS unsigned IPA (build ${RUN_NUMBER})" --notes-file "$notes")
+            if [ "${PRERELEASE}" = "true" ]; then args+=(--prerelease); fi
+            gh release create "$tag" "dist/${asset}" "dist/${asset}.sha256" "${args[@]}"
+          fi
+
+          echo "Published: ${SERVER_URL}/${REPOSITORY}/releases/tag/${tag}"
