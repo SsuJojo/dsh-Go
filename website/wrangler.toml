@@ -1,7 +1,6 @@
 name = "dshgo-website"
 main = "src/index.js"
 compatibility_date = "2026-12-24"
-zone_name = "paig.top"
 
 [[routes]]
 pattern = "dshgo.paig.top/*"

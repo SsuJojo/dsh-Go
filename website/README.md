@@ -1,21 +1,29 @@
-# DSH Go 官网复刻
+# DSH Go 官网
 
-本目录是对 `https://go.chimneys.ai/` 的静态复刻，用于本地预览与后续独立部署。
+本站是 `https://go.chimneys.ai/` 的完整复刻，由 SsuJojo 维护，线上域名为 `https://dshgo.paig.top/`。
 
-- `index.html`：页面结构
-- `styles.css` / `refinements.css`：样式
-- `site-config.js`：作者、下载、仓库等动态内容配置
-- `config-utils.js` / `author-ui.js` / `app.js`：页面交互
-- `assets/`：图标、头像与功能截图
+## 目录结构
 
-仓库相关链接已统一指向 `SsuJojo/dsh-Go`。
+- `public/`：实际部署的静态站点（`index.html`、样式、交互脚本、配置 `site-config.js` 与 `assets/`）
+- `src/index.js`：Cloudflare Worker 入口，把请求交给静态资源绑定 `ASSETS`
+- `wrangler.toml`：Worker 名称、路由 `dshgo.paig.top/*` 与 `[assets]` 配置
+
+仓库、下载与贡献者链接指向 `SsuJojo/dsh-Go`。页脚与 `README.md` 保留上游 DSH Go（chimney / `@ccch1mneyyy`）的署名与第三方声明。
 
 ## 本地预览
 
 在仓库根目录执行：
 
 ```powershell
-python -m http.server 8080 --directory website
+python -m http.server 8080 --directory website/public
 ```
 
 然后访问 `http://127.0.0.1:8080/`。
+
+## 部署
+
+在 `website/` 目录执行：
+
+```powershell
+wrangler deploy
+```
