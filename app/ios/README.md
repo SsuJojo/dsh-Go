@@ -21,6 +21,14 @@ flutter build ios --simulator --debug
 flutter build ios --release --no-codesign
 ```
 
+## 云端发版（fork）
+
+Fork 的 `.github/workflows/ios-ipa-release.yml` 在 GitHub Actions 上构建并发布未签名 IPA：
+
+- 在 Actions 的 **iOS IPA release** 里点 **Run workflow**：`release_tag` 留空即使用 `ios-build-<app/pubspec.yaml 版本号>`（如 `ios-build-2.3.4`）；也可以推送同名的 `ios-build-*` tag 自动触发。
+- 产物名为 `dsh-go-<版本号>-ios-unsigned.ipa` 和同名 `.sha256`，发布任务会自动创建或更新 GitHub Release。
+- `macos-26` Runner 容量不足时任务会被取消，重新运行即可；`Archive as for TestFlight, and look inside` 未通过的 IPA 不要发布。未签名 IPA 需要自签（Sideloadly、AltStore 或 Xcode）后安装，最低 iOS 15。
+
 ## 引擎 Framework 与 iSH 客体布局
 
 - **Node Addon Framework**：`build-engine-native.sh` 将两份 addon 输出为 `DshFlock.framework/DshFlock` 与 `DshRequireBuiltin.framework/DshRequireBuiltin`，连同 `DshNodeHost.framework` 嵌入 `Frameworks/`。`embed-engine.sh` 会核对预准备 ZIP 的布局，旧布局或缺件直接失败并要求重跑 `prepare-engine.sh`；`CODE_SIGNING_ALLOWED=NO` 产出的未签名 framework 安装前须完整重签。
