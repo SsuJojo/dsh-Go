@@ -1,20 +1,25 @@
 # DSH Go — fork-local iOS IPA build + release.
 #
-# Run it manually from the Actions tab ("iOS IPA release" -> Run workflow)
-# or through the REST API (workflow_dispatch).
+# Run it manually from the Actions tab ("iOS IPA release" -> Run workflow),
+# push a tag matching ios-build-* (for example ios-build-2.3.4), or call it
+# through the REST API (workflow_dispatch).
 #
 # The build reuses the upstream "iOS compile" workflow in archive-only mode:
 # it builds and verifies the unsigned release IPA on GitHub's macOS runner,
 # without the simulator smoke tests. The publish job then creates a GitHub
 # Release on this fork and attaches the IPA plus its SHA-256 checksum so it
 # can be downloaded directly.
+#
+# Defaults: release tag ios-build-<app version> (from app/pubspec.yaml, without
+# the +build suffix), asset dsh-go-<app version>-ios-unsigned.ipa plus its
+# .sha256, matching docs/release.md.
 name: iOS IPA release
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag (optional; default: ios-build-<run number>)"
+        description: "Release tag (optional; default: ios-build-<app version>)"
         required: false
         type: string
         default: ""
@@ -23,13 +28,16 @@ on:
         required: false
         type: boolean
         default: false
+  push:
+    tags:
+      - 'ios-build-*'
 
 permissions:
   contents: write
   actions: read
 
 concurrency:
-  group: ios-ipa-release-${{ github.ref }}
+  group: ios-ipa-release
   cancel-in-progress: false
 
 jobs:
@@ -64,10 +72,20 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ID: ${{ github.run_id }}
           COMMIT_SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.release_tag }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -euo pipefail
+
+          pubspec="$(gh api "repos/${REPOSITORY}/contents/app/pubspec.yaml?ref=${COMMIT_SHA}" -H 'Accept: application/vnd.github.raw')"
+          version="$(printf '%s\n' "$pubspec" | sed -n 's/^version:[[:space:]]*//p' | head -n 1 | tr -d '\r' | tr -d '[:space:]')"
+          version="${version%%+*}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Unexpected app/pubspec.yaml version '${version}'"
+            exit 1
+          fi
 
           ipa="$(find dist -maxdepth 2 -type f -name '*.ipa' -print -quit)"
           if [ -z "$ipa" ]; then
@@ -76,10 +94,23 @@ jobs:
             exit 1
           fi
 
-          tag="${INPUT_TAG}"
-          if [ -z "$tag" ]; then tag="ios-build-${RUN_NUMBER}"; fi
+          if [ -n "${INPUT_TAG}" ]; then
+            tag="${INPUT_TAG}"
+          elif [ "${REF_TYPE}" = "tag" ]; then
+            tag="${REF_NAME}"
+          else
+            tag="ios-build-${version}"
+          fi
+
+          if [ -z "${PRERELEASE:-}" ]; then
+            case "$version" in
+              *-*) PRERELEASE=true ;;
+              *) PRERELEASE=false ;;
+            esac
+          fi
+
           short="${COMMIT_SHA:0:8}"
-          asset="dsh-go-ios-unsigned-${short}-run${RUN_NUMBER}.ipa"
+          asset="dsh-go-${version}-ios-unsigned.ipa"
           cp "$ipa" "dist/${asset}"
           (cd dist && sha256sum "${asset}" > "${asset}.sha256")
           checksum="$(sha256sum "dist/${asset}" | cut -d' ' -f1)"
@@ -89,6 +120,7 @@ jobs:
           {
             echo 'DSH Go iOS 未签名安装包（unsigned IPA），由 fork 的 GitHub Actions 在 macOS runner 上构建。'
             echo
+            echo "- 版本：${version}"
             echo "- 源码提交：${SERVER_URL}/${REPOSITORY}/commit/${COMMIT_SHA}"
             echo "- 构建记录：${SERVER_URL}/${REPOSITORY}/actions/runs/${RUN_ID}"
             echo "- 安装包：${asset}（${size}）"
@@ -104,11 +136,13 @@ jobs:
             echo 'This is an unsigned IPA. Self-sign it (for example with Sideloadly, AltStore, or Xcode) before installing. Requires iOS 15 or later.'
           } > "$notes"
 
+          title="DSH Go iOS ${version} unsigned IPA (build ${RUN_NUMBER})"
+
           if gh release view "$tag" --repo "$REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "dist/${asset}" "dist/${asset}.sha256" --repo "$REPOSITORY" --clobber
-            gh release edit "$tag" --repo "$REPOSITORY" --title "DSH Go iOS unsigned IPA (build ${RUN_NUMBER})" --notes-file "$notes"
+            gh release edit "$tag" --repo "$REPOSITORY" --title "$title" --notes-file "$notes"
           else
-            args=(--repo "$REPOSITORY" --target "$COMMIT_SHA" --title "DSH Go iOS unsigned IPA (build ${RUN_NUMBER})" --notes-file "$notes")
+            args=(--repo "$REPOSITORY" --target "$COMMIT_SHA" --title "$title" --notes-file "$notes")
             if [ "${PRERELEASE}" = "true" ]; then args+=(--prerelease); fi
             gh release create "$tag" "dist/${asset}" "dist/${asset}.sha256" "${args[@]}"
           fi
